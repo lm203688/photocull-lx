@@ -85,11 +85,10 @@ export function makePhotoCull(config, ctx) {
   async function scanFiles(fileList) {
     const files = Array.from(fileList || []).filter((f) => IMG_EXT.test(f.name || ''));
     if (!files.length) return { ok: false, error: 'No supported image files found (JPG/PNG/GIF/WebP/BMP).' };
-    if (files.length > scanLimit.max) {
-      return { ok: false, error: 'This batch has ' + files.length + ' photos. Free scan limit is ' + scanLimit.max + ' photos per batch — Pro removes the limit (coming soon).' };
-    }
+    const limited = files.slice(0, scanLimit.max);
+    const truncated = files.length > limited.length;
     const items = [];
-    for (const f of files.slice(0, scanLimit.max)) {
+    for (const f of limited) {
       const meta = await readMeta(f);
       const dims = await readDims(f);
       const blur = await readBlur(f, dims.w, dims.h);
@@ -97,7 +96,7 @@ export function makePhotoCull(config, ctx) {
     }
     const rows = analyzeRows(items);
     scanLimit.recordUsage();
-    return { ok: true, rows, total: files.length };
+    return { ok: true, rows, total: limited.length, truncated, skipped: files.length - limited.length };
   }
 
   /* ---------- pure analysis (Node-testable) ---------- */
@@ -238,7 +237,7 @@ export function makePhotoCull(config, ctx) {
           '<label><span>Batch name (optional)</span><input data-x="name" placeholder="Vacation 2026" /></label>' +
           '<label class="inline"><input data-x="mock" type="checkbox" /> Use mock (offline test)</label>' +
         '</div>' +
-        '<label><span>Image files</span><input data-x="files" type="file" multiple accept="image/*" /></label>' +
+        '<label><span>Image folder</span><input data-x="files" type="file" webkitdirectory directory multiple accept="image/*" /></label>' +
         '<div class="row"><button class="primary" data-x="scan">Scan folder</button></div>' +
         '<p class="muted small">All scanning runs in your browser. Nothing is uploaded and nothing is deleted automatically.</p>' +
         '<p class="muted small" data-x="status"></p>' +
@@ -312,7 +311,8 @@ export function makePhotoCull(config, ctx) {
       const res = await scanFiles(files);
       if (!res.ok) { q('status').textContent = res.error; return; }
       currentRows = res.rows;
-      q('status').textContent = 'Scanned ' + res.total + ' photos locally (' + summarize(res.rows).flagged + ' flagged).';
+      const trunc = res.truncated ? ' (' + res.total + ' of ' + (res.total + res.skipped) + ' scanned; batch limit ' + scanLimit.max + ')' : '';
+      q('status').textContent = 'Scanned ' + res.total + ' photos locally (' + summarize(res.rows).flagged + ' flagged)' + trunc + '.';
       renderLimits();
       renderResults();
     });
