@@ -208,7 +208,7 @@ export function makePhotoCull(config, ctx) {
   async function suggestAction(item, opts) {
     opts = opts || {};
     if (!ctx.pro.isPro() && !aiLimit.canUse()) {
-      return { ok: false, error: 'AI limit reached for this month (up to ' + aiLimit.max + '). Pro removes the limit \u2014 coming soon.' };
+      return { ok: false, error: 'AI limit reached for this month (up to ' + aiLimit.max + '). Pro removes the limit.' };
     }
     const desc = 'Candidate photo: ' + (item.name || '') + '\nSize: ' + (item.size || 0) + ' bytes\nDimensions: ' + (item.w || 0) + 'x' + (item.h || 0) +
       '\nFlags: ' + (item.flags && item.flags.length ? item.flags.join(', ') : 'none');
@@ -229,7 +229,7 @@ export function makePhotoCull(config, ctx) {
       '<div class="panel narrow">' +
         '<h2>Photo library scan</h2>' +
         '<div class="row between"><p class="muted small" data-x="limits"></p>' +
-        '<button class="ghost" data-x="upgrade">Upgrade to Pro ($16) \u2014 coming soon</button></div>' +
+        '<button class="ghost" data-x="upgrade">Upgrade to Pro ($16)</button></div>' +
       '</div>' +
       '<div class="panel narrow add-form">' +
         '<h3>Pick a folder</h3>' +
